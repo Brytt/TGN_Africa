@@ -1,6 +1,6 @@
 # TGN Africa database migration readiness
 
-Prepared from the local restore bundle and the WordPress export dated 25 July 2026. The core records have now been pushed to the confirmed new Supabase project. Media binaries, subscribers, and user logins have not been imported.
+Prepared from the local restore bundle and the WordPress export dated 25 July 2026. The core records have been pushed to the confirmed new Supabase project. Media binaries and subscribers have not been imported. All 12 Auth accounts currently in the new project have the same temporary password and must change it at next login.
 
 ## Ready to restore
 
@@ -14,7 +14,7 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 
 - The app's local Supabase URLs and keys reach project `tecopibpszoyailqzlgu`; the server key passed a read-only API check.
 - All 22 migrations are applied; a post-push dry run reports no pending migrations. Storage buckets `publication-media`, `author-avatars`, and `sermon-media` exist.
-- The new project has **0 Storage objects, 0 newsletter subscribers, and 0 Auth profiles**. Those files/records were not part of the restore bundle.
+- The new project has **0 Storage objects, 0 newsletter subscribers, 11 author profiles, and 12 Auth accounts**. All 11 active authors are linked to profiles; one additional Auth account has no linked profile. All 12 accounts are set to require a password change and the temporary password expires after 7 days.
 - The local Supabase CLI is now linked to `tecopibpszoyailqzlgu`. A new `supabase/config.toml` was initialized for future commands.
 - The hosted deployment environment has not been checked.
 
@@ -25,7 +25,8 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 - [x] Publication image and sermon audio gap lists prepared.
 - [x] Confirm the new project and configure its app URLs/keys locally.
 - [x] Apply the 22 migrations and import core rows.
-- [ ] Export subscribers, staff/auth accounts, and any interaction/history data you want to preserve.
+- [ ] Export subscriber records, legacy WordPress/old Supabase accounts, and any interaction/history data you want to preserve.
+- [x] Provision temporary logins for all 12 Auth accounts currently in the new project and require a password change.
 - [ ] Recover or replace the missing article images, author avatars, sermon covers, and sermon recordings.
 - [ ] Apply migrations, import core rows, upload media, and update media paths.
 - [ ] Preview the site, verify imports and email/audio/image flows, then cut over.
@@ -37,7 +38,7 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 1. Confirm hosting variables match the new project. Required app variables include `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, and `SUPABASE_SECRET_KEY`.
 2. Configure newsletter delivery for the new deployment: `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL`, and `NEXT_PUBLIC_SITE_URL`; set `ESV_API_KEY` if the scripture lookup feature is needed.
 3. Upload recovered/replacement media and update cover/audio/avatar paths.
-4. Import subscriber records if an export is recovered; create/invite Auth users and assign profiles/roles.
+4. Import subscriber records if an export is recovered; review the one Auth account without a linked profile and restore any legacy users/roles from an export if needed.
 5. Preview the site and verify the media/auth/email flows before any domain switch.
 
 ### Images and media
@@ -54,7 +55,7 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 ### Subscribers, logins, and activity
 
 - **Subscriber count is unknown.** No subscriber export was found in the recovery files or WordPress export. Get a CSV/database export from the old newsletter source or its provider. `subscriber-import-template.csv` contains the new table's non-token fields. Preserve active/unsubscribed state and genuine consent dates; never reactivate unsubscribed people by default. New unsubscribe tokens should be generated on import.
-- The bundle does not contain Supabase Auth users or passwords. Recreate/invite staff and authors in the new project, then attach profiles and roles; do not expect old passwords to transfer.
+- The bundle does not contain the old Supabase Auth users or passwords. The new project now has temporary logins for its 12 current Auth accounts; 11 are linked to active author profiles and one has no linked profile. Old WordPress/Supabase logins and subscribers were not recovered, so they still need an export if they must be preserved.
 - The core restore covers only authors, topics, publications, and sermons. No row-level exports were found for profiles, editorial tasks, comments, likes, bookmarks, analytics events, site settings, reminder dismissals, comment likes, newsletter subscribers, notification states, email updates, sermon analytics, or admin activity. Article counts visible in the crawl are reference-only, not event histories.
 - The restore notes that drafts require another source. The WXR has **252 posts (250 published and 2 drafts)** and 571 attachment records; it should be checked for any WordPress-only draft/content that must be retained. The July WXR is a reference/export, not the main database restore.
 - The recovery crawl preserves public page snapshots, About/Resources content, article text, and three observed redirect aliases. Compare those with the rebuilt app so static pages and old links are accounted for too.
@@ -71,7 +72,7 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 2. Finalize and verify image/audio binaries; record file checksums and filenames.
 3. Create the new Supabase project and configure local/hosting secrets outside this checklist.
 4. Core migrations and records are already applied; upload media and update paths next.
-5. Import subscribers with suppression/consent states intact; invite staff/authors and restore any additional exports.
+5. Import subscribers with suppression/consent states intact; reconcile legacy users and profiles from any recovered export.
 6. Preview and verify row counts, image rendering, audio playback, newsletter opt-in/unsubscribe, login/RLS, article links, and redirects.
 7. Take a fresh backup and only then point the production deployment/domain at the new project.
 

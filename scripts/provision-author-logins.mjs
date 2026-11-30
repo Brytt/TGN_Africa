@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
+import process from 'node:process'
 /* global process, console */
 
+process.loadEnvFile?.('.env.local')
 const password = process.argv[2]
 const days = Number(process.argv[3] || 7)
 if (!password || password.length < 12) throw new Error('Pass a temporary password of at least 12 characters.')

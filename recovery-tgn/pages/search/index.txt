@@ -1,0 +1,4 @@
+Search the library
+Find what you need.
+searchSearch
+Enter at least two letters. Search examines publication titles, subtitles, summaries, full article text, Scripture references, authors, topics, subtopics, publication types, WordPress tags, and categories.

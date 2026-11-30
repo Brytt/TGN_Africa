@@ -1,0 +1,31 @@
+{
+  "source": "https://www.tgnafrica.com/",
+  "date": "2026-11-21",
+  "pages_saved": 407,
+  "page_types": {
+    "home": 1,
+    "about": 7,
+    "articles": 275,
+    "authors": 12,
+    "resources": 12,
+    "scripture-copyright": 1,
+    "search": 1,
+    "sermons": 8,
+    "subscribe": 1,
+    "topics": 89
+  },
+  "unavailable_page_urls": 30,
+  "publication_records": 271,
+  "publication_bodies": 271,
+  "sermon_records": 7,
+  "contributor_records": 11,
+  "top_level_topic_records": 17,
+  "media": {
+    "unavailable": 434,
+    "saved": 18
+  },
+  "saved_media_types": {
+    "image": 15,
+    "application": 3
+  }
+}

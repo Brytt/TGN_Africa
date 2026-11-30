@@ -1,0 +1,21 @@
+{
+  "table_counts": {
+    "authors": 11,
+    "topics": 917,
+    "publications": 271,
+    "sermons": 7
+  },
+  "topic_counts": {
+    "main": 17,
+    "subtopic": 71,
+    "subsection": 829
+  },
+  "publications_with_body": 271,
+  "publications_with_resolved_contributor": 271,
+  "publications_with_resolved_topic": 271,
+  "publications_with_tags": 172,
+  "distinct_tags": 138,
+  "publications_with_categories": 249,
+  "legacy_redirects": 3,
+  "sermon_audio_files_missing": 7
+}

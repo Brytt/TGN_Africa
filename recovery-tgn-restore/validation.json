@@ -1,0 +1,11 @@
+{
+  "migrations_applied": 22,
+  "rows_verified_field_by_field": {
+    "authors": 11,
+    "topics": 917,
+    "publications": 271,
+    "sermons": 7
+  },
+  "duplicate_import": "rejected without changing row counts",
+  "environment": "Local embedded PostgreSQL with minimal Supabase Auth and Storage stand-ins"
+}

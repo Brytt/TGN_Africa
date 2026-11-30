@@ -41,7 +41,11 @@ for (const author of authors || []) {
     if (createError) throw createError
     userId = data.user.id
   }
-  const appRole = author.editorial_role === 'Super Author' ? 'admin' : 'author'
+  const appRole = author.editorial_role === 'Founder'
+    ? 'admin'
+    : ['Managing Editor', 'Deputy Editor'].includes(author.editorial_role)
+      ? 'editor'
+      : 'author'
   const { error: profileError } = await admin.from('profiles').upsert({ id: userId, display_name: author.name, role: appRole })
   if (profileError) throw profileError
   const { error: linkError } = await admin.from('authors').update({ profile_id: userId }).eq('id', author.id)

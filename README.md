@@ -26,7 +26,7 @@ comments, reactions, bookmarks, reminders, and analytics through Supabase.
 
 ```bash
 npx supabase login
-npx supabase link --project-ref eiltvtbrbtfhegrvlgdb
+npx supabase link --project-ref tecopibpszoyailqzlgu
 ```
 
 2. Apply the schema and import the starter records:

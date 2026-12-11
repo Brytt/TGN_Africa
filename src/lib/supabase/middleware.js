@@ -1,12 +1,14 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse } from 'next/server'
+import { getSupabasePublicConfig } from './config'
 /* global process */
 
 export async function updateSession(request) {
   let response = NextResponse.next({ request })
+  const { url, publishableKey } = getSupabasePublicConfig()
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    url,
+    publishableKey,
     {
       cookies: {
         getAll: () => request.cookies.getAll(),

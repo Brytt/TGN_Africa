@@ -1,14 +1,16 @@
 import 'server-only'
 import { createClient } from '@supabase/supabase-js'
+import { getSupabasePublicConfig } from './config'
 /* global process */
 
 let publicClient
 
 export function createPublicClient() {
   if (!publicClient) {
+    const { url, publishableKey } = getSupabasePublicConfig()
     publicClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+      url,
+      publishableKey,
       { auth: { autoRefreshToken: false, persistSession: false } },
     )
   }

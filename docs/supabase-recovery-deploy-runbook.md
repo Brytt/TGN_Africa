@@ -67,13 +67,12 @@ In **Vercel → Project → Settings → Environment Variables**, update the Pro
 
 | Variable | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | New project's URL shown in Supabase, expected `https://tecopibpszoyailqzlgu.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | New project's publishable key |
-| `SUPABASE_URL` | Same new project URL |
-| `SUPABASE_SECRET_KEY` | New project's secret key; server-only, never `NEXT_PUBLIC_` |
+| `SUPABASE_URL` | New project's URL shown in Supabase, expected `https://tecopibpszoyailqzlgu.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | New project's publishable key. The build maps this public key and URL into the browser client configuration. |
+| `SUPABASE_SECRET_KEY` | New project's secret key; server-only and never exposed to browser code. |
 | `NEXT_PUBLIC_SITE_URL` | Canonical production website URL |
 
-Keep the publishable key in the browser-facing variable and the secret key only in server environment variables. Supabase's current API key guidance reserves secret keys for backend code because they bypass RLS. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+The code also accepts the older `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` names as fallbacks. Prefer the canonical names in the table above. Supabase publishable keys are safe for browser use; secret keys bypass RLS and must stay server-only. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
 
 Keep existing `RESEND_API_KEY`, `NEWSLETTER_FROM_EMAIL`, and `ESV_API_KEY` values if those services are still in use. After changing Vercel variables, create a **new Production deployment**; existing deployments do not receive updated environment values until redeployed. [Vercel environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables)
 

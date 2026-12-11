@@ -1,5 +1,25 @@
 /** @type {import('next').NextConfig} */
+const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabasePublishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+if (process.env.NODE_ENV === 'production') {
+  const missing = [
+    !supabaseUrl && 'SUPABASE_URL',
+    !supabasePublishableKey && 'SUPABASE_PUBLISHABLE_KEY',
+  ].filter(Boolean)
+
+  if (missing.length) {
+    throw new Error(`Missing required Supabase build variables: ${missing.join(', ')}`)
+  }
+}
+
 const nextConfig = {
+  // Publish only the project's public URL and publishable key to browser code.
+  // The secret key is deliberately excluded from this public bundle mapping.
+  env: {
+    NEXT_PUBLIC_SUPABASE_URL: supabaseUrl,
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: supabasePublishableKey,
+  },
   // Keep development and production output separate so running a build cannot
   // invalidate chunks used by an active development server.
   distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',

@@ -99,6 +99,7 @@ function parseXmlAuthors(xml) {
     authors.set(Number(value('author_id')), {
       email: value('author_email').toLowerCase(),
       name: value('author_display_name'),
+      bio: value('author_description'),
     })
   }
   return authors
@@ -187,6 +188,7 @@ async function main() {
         slug: `${slugify(user.name)}-wp-${user.id}`,
         name: plainText(user.name),
         email: privateAuthor.email,
+        ...(plainText(privateAuthor.bio) ? { bio: plainText(privateAuthor.bio) } : {}),
         editorial_role: 'Author',
         avatar_path: user.avatar_urls?.['96'] || null,
         status: 'active',

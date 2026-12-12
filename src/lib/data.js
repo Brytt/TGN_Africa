@@ -140,6 +140,7 @@ async function loadRelatedPublications(publication, limit = 3) {
 }
 
 export function mapAuthor(row) {
+  const fullBio = typeof row.bio === 'string' && !/^\$\d+$/.test(row.bio.trim()) ? row.bio : ''
   return {
     id: row.id,
     slug: row.slug,
@@ -155,7 +156,7 @@ export function mapAuthor(row) {
     denomination: row.denomination || '',
     location: row.city || '',
     country: row.country || '',
-    bio: row.bio || '',
+    bio: fullBio || row.short_bio || '',
     shortBio: row.short_bio || '',
     expertise: row.expertise || '',
     linkedin: row.linkedin_url || '',

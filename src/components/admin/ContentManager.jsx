@@ -91,6 +91,7 @@ function PublicationEditor({ draft, onChange, onCancel, onSave, editing = false,
     const form = new FormData()
     form.set('file', file)
     form.set('bucket', 'publication-media')
+    form.set('purpose', 'article-cover')
     const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
     const result = await response.json()
     setUploading(false)

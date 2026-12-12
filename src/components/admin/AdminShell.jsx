@@ -369,6 +369,7 @@ export default function AdminShell({ children, profile, authorTier = 'Guest Auth
                 {profileOpen && (
                   <div className="absolute right-0 top-[calc(100%+10px)] w-52 rounded-2xl border border-slate-100 bg-white p-2 shadow-xl">
                     <Link href="/admin/account" onClick={() => setProfileOpen(false)} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-600 hover:bg-slate-50">Profile settings</Link>
+                    <Link href="/admin/account?section=password" onClick={() => setProfileOpen(false)} className="block w-full rounded-xl px-3 py-2.5 text-left text-sm text-slate-600 hover:bg-slate-50">Change password</Link>
                     <a href="/" className="block rounded-xl px-3 py-2.5 text-sm text-slate-600 hover:bg-slate-50">View public site</a>
                     <form action={signOut}><button className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-red-500 hover:bg-red-50">Sign out</button></form>
                   </div>

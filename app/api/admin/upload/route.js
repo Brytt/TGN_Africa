@@ -30,8 +30,12 @@ export async function POST(request) {
     return failure('This image format is not supported or the file is damaged. Please choose another image.', 422)
   }
 
+  // Make a plain ArrayBuffer for fetch/Supabase; native image libraries may
+  // return buffers backed by shared memory that fetch refuses as a body.
+  const uploadBytes = new Uint8Array(uploadBody.byteLength)
+  uploadBytes.set(uploadBody)
   const path = `${auth.user.id}/${crypto.randomUUID()}.webp`
-  const { error } = await auth.supabase.storage.from(bucket).upload(path, uploadBody, { contentType: 'image/webp', upsert: false })
+  const { error } = await auth.supabase.storage.from(bucket).upload(path, uploadBytes.buffer, { contentType: 'image/webp', upsert: false })
   if (error) return failure(error)
   const { data } = auth.supabase.storage.from(bucket).getPublicUrl(path)
   return NextResponse.json({ path: data.publicUrl })

@@ -378,9 +378,9 @@ export default function AuthorManager({ initialAuthors = [], canManageAccess = f
                 ? <img src={editingAuthor.image} alt={`Current profile for ${editingAuthor.name}`} className="size-24 shrink-0 rounded-2xl object-cover" />
                 : <span className="grid size-24 shrink-0 place-items-center rounded-2xl bg-midnight-navy/10 text-2xl font-bold text-midnight-navy">{editingAuthor.name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() || 'A'}</span>}
               <div>
-                <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadAuthorPhoto} className="hidden" />
+                <input ref={photoInput} type="file" accept="image/*" onChange={uploadAuthorPhoto} className="hidden" />
                 <button type="button" disabled={uploadingPhoto || savingAuthor} onClick={() => photoInput.current?.click()} className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-midnight-navy disabled:cursor-wait disabled:opacity-50"><span className="material-symbols-outlined text-[18px]">add_a_photo</span>{uploadingPhoto ? 'Uploading…' : editingAuthor.image ? 'Change profile picture' : 'Upload profile picture'}</button>
-                <p className="mt-2 text-[11px] text-slate-400">JPG, PNG or WebP, up to 5 MB. A square portrait works best.</p>
+                <p className="mt-2 text-[11px] text-slate-400">Any supported image format, up to 50 MB. Images are optimized automatically; square portraits work best.</p>
               </div>
             </div>
             <div className="mt-7 grid gap-5 md:grid-cols-2">

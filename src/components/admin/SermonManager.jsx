@@ -101,17 +101,24 @@ export default function SermonManager({ initialSermons = [] }) {
   }
 
   const uploadCover = async (event) => {
+    const input = event.currentTarget
     const file = event.target.files?.[0]
+    input.value = ''
     if (!file) return
     setUploading(true)
-    const form = new FormData()
-    form.set('file', file)
-    form.set('bucket', 'publication-media')
-    const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
-    const result = await response.json()
-    setUploading(false)
-    if (!response.ok) return window.alert(result.error || 'Cover upload failed')
-    setDraft((current) => ({ ...current, image: result.path }))
+    try {
+      const form = new FormData()
+      form.set('file', file)
+      form.set('bucket', 'publication-media')
+      const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
+      const result = await response.json()
+      if (!response.ok) return window.alert(result.error || 'Cover upload failed')
+      setDraft((current) => ({ ...current, image: result.path }))
+    } catch {
+      window.alert('Unable to upload this image. Please try again.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   const uploadMedia = (kind) => async (event) => {
@@ -219,7 +226,7 @@ export default function SermonManager({ initialSermons = [] }) {
         </div>
       </section>
       <aside className="space-y-5"><section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm"><h2 className="font-semibold text-midnight-navy">Publishing</h2><div className="mt-4 flex items-center justify-between rounded-xl bg-slate-50 px-4 py-3"><span className="text-xs font-semibold text-slate-500">Current status</span><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-midnight-navy shadow-sm">{draft.status}</span></div><label className="mt-4 block text-xs font-semibold text-slate-500">CUSTOM LINK <span className="font-normal text-slate-400">(optional)</span><input value={draft.slug} onChange={update('slug')} className={fieldClass} placeholder="generated-from-title" /></label></section>
-        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm"><h2 className="font-semibold text-midnight-navy">Sermon artwork</h2><p className="mt-1 text-xs leading-5 text-slate-400">Cover image shown in the sermon library and player for audio or video.</p><label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold"><span className="material-symbols-outlined text-[17px]">upload</span>{uploading ? 'Uploading…' : draft.image ? 'Replace artwork' : 'Upload artwork'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadCover} disabled={uploading} className="hidden" /></label><div className="mt-4 aspect-square overflow-hidden rounded-[22px] bg-gradient-to-br from-midnight-navy to-[#27496f] shadow-inner">{draft.image ? <img src={draft.image} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-center text-xs text-white/55"><span><span className="material-symbols-outlined mb-2 block text-4xl">graphic_eq</span>No artwork selected</span></span>}</div></section>
+        <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm"><h2 className="font-semibold text-midnight-navy">Sermon artwork</h2><p className="mt-1 text-xs leading-5 text-slate-400">Cover image shown in the sermon library and player for audio or video.</p><label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold"><span className="material-symbols-outlined text-[17px]">upload</span>{uploading ? 'Uploading…' : draft.image ? 'Replace artwork' : 'Upload artwork'}<input type="file" accept="image/*" onChange={uploadCover} disabled={uploading} className="hidden" /></label><div className="mt-4 aspect-square overflow-hidden rounded-[22px] bg-gradient-to-br from-midnight-navy to-[#27496f] shadow-inner">{draft.image ? <img src={draft.image} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center text-center text-xs text-white/55"><span><span className="material-symbols-outlined mb-2 block text-4xl">graphic_eq</span>No artwork selected</span></span>}</div></section>
       </aside>
     </div>
   </form></main>

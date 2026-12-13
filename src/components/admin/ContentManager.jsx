@@ -85,18 +85,25 @@ function PublicationEditor({ draft, onChange, onCancel, onSave, editing = false,
 
   const update = (field) => (event) => onChange((current) => ({ ...current, [field]: event.target.value }))
   const uploadCover = async (event) => {
+    const input = event.currentTarget
     const file = event.target.files?.[0]
+    input.value = ''
     if (!file) return
     setUploading(true)
-    const form = new FormData()
-    form.set('file', file)
-    form.set('bucket', 'publication-media')
-    form.set('purpose', 'article-cover')
-    const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
-    const result = await response.json()
-    setUploading(false)
-    if (!response.ok) return window.alert(result.error || 'Cover upload failed')
-    onChange((current) => ({ ...current, image: result.path }))
+    try {
+      const form = new FormData()
+      form.set('file', file)
+      form.set('bucket', 'publication-media')
+      form.set('purpose', 'article-cover')
+      const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
+      const result = await response.json()
+      if (!response.ok) return window.alert(result.error || 'Cover upload failed')
+      onChange((current) => ({ ...current, image: result.path }))
+    } catch {
+      window.alert('Unable to upload this image. Please try again.')
+    } finally {
+      setUploading(false)
+    }
   }
 
   return (
@@ -185,10 +192,10 @@ function PublicationEditor({ draft, onChange, onCancel, onSave, editing = false,
 
           <section className="rounded-3xl border border-slate-100 bg-white p-5 shadow-sm">
             <h3 className="font-semibold text-midnight-navy">Cover image</h3>
-            <p className="mt-1 text-xs leading-5 text-slate-400">Upload a JPG, PNG, or WebP cover image.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-400">Upload an image in any supported format, up to 50 MB. It will be optimized automatically.</p>
             <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:text-midnight-navy">
               <span className="material-symbols-outlined text-[17px]">upload</span>{uploading ? 'Uploading…' : 'Upload cover'}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadCover} disabled={uploading} className="hidden" />
+              <input type="file" accept="image/*" onChange={uploadCover} disabled={uploading} className="hidden" />
             </label>
             <div className="mt-4 grid aspect-[16/9] place-items-center overflow-hidden rounded-2xl bg-midnight-navy/5">
               {draft.image ? <img src={draft.image} alt="Cover preview" className="h-full w-full object-cover" /> : (

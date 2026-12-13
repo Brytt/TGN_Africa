@@ -36,20 +36,26 @@ export default function AccountSettings({ initialProfile = {}, email = '', onboa
   const update = (field) => (event) => setProfile((current) => ({ ...current, [field]: event.target.value }))
 
   const uploadPhoto = async (event) => {
+    const input = event.currentTarget
     const file = event.target.files?.[0]
+    input.value = ''
     if (!file) return
     setProfileNotice('Uploading profile picture…')
-    const form = new FormData()
-    form.set('file', file)
-    form.set('bucket', 'author-avatars')
-    const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
-    const result = await response.json()
-    if (!response.ok) {
-      setProfileNotice(result.error || 'Unable to upload profile picture.')
-      return
+    try {
+      const form = new FormData()
+      form.set('file', file)
+      form.set('bucket', 'author-avatars')
+      const response = await fetch('/api/admin/upload', { method: 'POST', body: form })
+      const result = await response.json()
+      if (!response.ok) {
+        setProfileNotice(result.error || 'Unable to upload profile picture.')
+        return
+      }
+      setProfile((current) => ({ ...current, image: result.path }))
+      setProfileNotice('Picture uploaded. Save your profile to keep this change.')
+    } catch {
+      setProfileNotice('Unable to upload this image. Please try again.')
     }
-    setProfile((current) => ({ ...current, image: result.path }))
-    setProfileNotice('Picture uploaded. Save your profile to keep this change.')
   }
 
   const saveProfile = async (event) => {
@@ -118,9 +124,9 @@ export default function AccountSettings({ initialProfile = {}, email = '', onboa
               ? <img src={profile.image} alt="Profile" className="h-20 w-20 rounded-2xl object-cover" />
               : <span className="grid h-20 w-20 place-items-center rounded-2xl bg-midnight-navy/10 text-2xl font-bold text-midnight-navy">{profile.displayName.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() || 'A'}</span>}
             <div>
-              <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadPhoto} className="hidden" />
+              <input ref={photoInput} type="file" accept="image/*" onChange={uploadPhoto} className="hidden" />
               <button type="button" onClick={() => photoInput.current?.click()} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-midnight-navy">Upload profile picture</button>
-              <p className="mt-2 text-[11px] text-slate-400">JPG, PNG or WebP. Use a square portrait.</p>
+              <p className="mt-2 text-[11px] text-slate-400">Any supported image format, up to 50 MB. Images are optimized automatically; use a square portrait.</p>
             </div>
           </div>
           <div className="mt-5 grid gap-5 md:grid-cols-2">

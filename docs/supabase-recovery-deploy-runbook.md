@@ -94,7 +94,7 @@ Do not only upload files in the Supabase Storage dashboard. The article, author,
 
 Start with the recovered files in `recovery-tgn-restore/media/` and use `migration-prep/publication-image-manifest.csv` to track old paths and possible WordPress source URLs. The recovery notes estimate 106 publications can use local images already in the app, 165 currently refer to the old Supabase host, and 32 need an image source or replacement. The bundle has no sermon audio binaries; locate the originals or use valid external media links.
 
-Current app-side upload limits are 10 MB for publication covers, 5 MB for author avatars, and 50 MB for sermon audio/video. Upgrading the Supabase plan does not raise those app code limits automatically. If larger sermon files are needed, change the project's global and bucket limits and the app's 50 MB limit together. Supabase recommends resumable/S3 uploads for files above 6 MB. [Supabase Storage upload limits](https://supabase.com/docs/guides/storage/uploads/file-limits)
+The app accepts image source files up to 50 MB and converts them to WebP before storage; the storage buckets still cap the processed files at 10 MB for publication covers and 5 MB for author avatars. Sermon audio/video uploads are capped at 50 MB. Upgrading the Supabase plan does not raise app or bucket limits automatically. If larger files are needed, change the project's global and bucket limits and the relevant app limit together. Supabase recommends resumable/S3 uploads for files above 6 MB. [Supabase Storage upload limits](https://supabase.com/docs/guides/storage/uploads/file-limits)
 
 ## 6. Check the deployment end to end
 

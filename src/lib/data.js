@@ -4,6 +4,7 @@ import { after } from 'next/server'
 import { cachePublicContent, invalidatePublicContent } from './public-content-cache'
 import { createClient } from './supabase/server'
 import { createPublicClient } from './supabase/public'
+import { DEFAULT_PUBLICATION_IMAGE } from './publication-image'
 
 function isSchemaNotReady(error) {
   return error?.code === 'PGRST205' || error?.code === '42P01'
@@ -40,22 +41,10 @@ const SERMON_SELECT = `
   audio_url, video_url, cover_path, status, preached_at, published_at
 `
 
-const PUBLICATION_FALLBACK_IMAGES = [
-  '/images/publications/fallbacks/scripture-dawn.jpg',
-  '/images/publications/fallbacks/congregational-worship.jpg',
-  '/images/publications/fallbacks/pastoral-teaching.jpg',
-  '/images/publications/fallbacks/prayer-at-sunrise.jpg',
-  '/images/publications/fallbacks/bible-study-fellowship.jpg',
-  '/images/publications/fallbacks/communion-table.jpg',
-]
-
-function publicationFallbackImage(value = '') {
-  const hash = [...String(value)].reduce((total, character) => ((total * 31) + character.charCodeAt(0)) >>> 0, 0)
-  return PUBLICATION_FALLBACK_IMAGES[hash % PUBLICATION_FALLBACK_IMAGES.length]
-}
-
 export function mapPublication(row) {
-  const image = row.cover_path || publicationFallbackImage(row.slug || row.id)
+  const image = row.cover_path && row.cover_path !== '/images/publications/featured-study.jpg'
+    ? row.cover_path
+    : DEFAULT_PUBLICATION_IMAGE
   const importedTags = Array.isArray(row.import_metadata?.tags) ? row.import_metadata.tags : []
   const importedCategories = Array.isArray(row.import_metadata?.categories) ? row.import_metadata.categories : []
   return {

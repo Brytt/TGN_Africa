@@ -1,6 +1,7 @@
 import ArticlePage from '../../../src/views/ArticlePage'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { getArticleInteractions, getPublicationBySlug, getRelatedPublications } from '../../../src/lib/data'
+import { DEFAULT_PUBLICATION_IMAGE } from '../../../src/lib/publication-image'
 
 function shorten(value = '', limit) {
   const text = String(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -10,7 +11,7 @@ function shorten(value = '', limit) {
 }
 
 function shareImageUrl(image) {
-  if (!image) return '/images/publications/fallbacks/scripture-dawn.jpg'
+  if (!image) return DEFAULT_PUBLICATION_IMAGE
   if (!image.includes('/storage/v1/object/public/')) return image
   const transformed = image.replace('/storage/v1/object/public/', '/storage/v1/render/image/public/')
   const separator = transformed.includes('?') ? '&' : '?'

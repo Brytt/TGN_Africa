@@ -62,14 +62,14 @@ export default function ArticlesPage({ articles = [], authors = [], topics = [] 
             <div id="publication-grid" className="scroll-mt-28">
               {!visible.length ? <div className="mt-10 border border-black/10 bg-white px-6 py-16 text-center text-sm text-black/50">No publications in this category.</div> : <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {visible.map((article) => (
-                  <a key={article.id} href={`/articles/${article.slug}`} className="group flex min-h-[350px] flex-col border border-black/10 bg-white transition-transform hover:-translate-y-1 hover:shadow-lg">
-                    {article.image && <div className="relative overflow-hidden"><img src={article.image} alt="" className="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]" /><span className="absolute left-3 top-3 bg-black/75 px-2 py-1 text-[8px] font-medium uppercase tracking-wide text-white">{article.type}</span></div>}
-                    <div className="flex grow flex-col p-4">
+                  <a key={article.id} href={`/articles/${article.slug}`} className="group flex h-[320px] flex-col overflow-hidden border border-black/10 bg-white transition-transform hover:-translate-y-1 hover:shadow-lg">
+                    {article.image && <div className="relative h-[40%] w-full shrink-0 overflow-hidden"><img src={article.image} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.025]" /><span className="absolute left-3 top-3 bg-black/75 px-2 py-1 text-[8px] font-medium uppercase tracking-wide text-white">{article.type}</span></div>}
+                    <div className={`flex ${article.image ? 'h-[60%]' : 'h-full'} min-h-0 flex-col overflow-hidden p-3`}>
                       <p className="text-[9px] uppercase tracking-wide text-black/40">{article.date} · {article.readingTime}</p>
-                      <h2 className="mt-3 line-clamp-3 text-[15px] font-semibold leading-[1.35] text-black">{article.title}</h2>
-                      {article.scripture && <div className="mt-2 text-[9px]"><VerseHover reference={article.scripture} /></div>}
-                      <p className="mt-2 line-clamp-3 text-[11px] leading-5 text-black/55">{article.excerpt}</p>
-                      <p className="mt-auto pt-5 text-[10px] font-medium text-black/55">{article.author}</p>
+                      <h2 className="mt-2 line-clamp-2 text-[15px] font-semibold leading-[1.3] text-black">{article.title}</h2>
+                      {article.scripture && <div className="mt-1 truncate text-[9px]"><VerseHover reference={article.scripture} /></div>}
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-black/55">{article.excerpt}</p>
+                      <p className="mt-auto shrink-0 truncate pt-2 text-[10px] font-medium text-black/55">{article.author}</p>
                     </div>
                   </a>
                 ))}

@@ -6,6 +6,7 @@ import ArticleBody from '../components/ArticleBody'
 import Footer from '../components/Footer'
 import Navbar from '../components/Navbar'
 import VerseHover from '../components/VerseHover'
+import { getPublicationImage } from '../lib/publication-image'
 
 function fullDate(value) {
   const date = new Date(value)
@@ -23,6 +24,7 @@ function readLength(value = '') {
 }
 
 export default function ArticlePage({ article, related = [], initialComments = [], userId = null, initialLiked = false, initialBookmarked = false, initialLikeCount = 0 }) {
+  const featuredImage = getPublicationImage(article.image)
   const [liked, setLiked] = useState(initialLiked)
   const [bookmarked, setBookmarked] = useState(initialBookmarked)
   const [likeCount, setLikeCount] = useState(initialLikeCount)
@@ -185,11 +187,9 @@ export default function ArticlePage({ article, related = [], initialComments = [
             </div>
           </header>
 
-          {article.image && (
-            <figure className="page-shell mt-10 max-w-[1100px]">
-              <img src={article.image} alt={`Featured image for ${article.title}`} className="aspect-video w-full object-cover" />
-            </figure>
-          )}
+          <figure className="page-shell mt-10 max-w-[1100px]">
+            <img src={featuredImage} alt={`Featured image for ${article.title}`} className="aspect-video w-full object-cover" />
+          </figure>
 
           <div className="mx-auto mt-12 max-w-[880px] px-5 sm:px-6">
             <ArticleBody body={article.body} bodyFormat={article.bodyFormat} />
@@ -251,7 +251,7 @@ export default function ArticlePage({ article, related = [], initialComments = [
               <p className="tgn-article-sans text-[11px] font-bold uppercase tracking-[0.14em] text-midnight-navy">Share this article</p>
               <button type="button" onClick={() => setShareOpen(false)} className="grid size-9 place-items-center text-midnight-navy/55 hover:bg-surface-container-low" aria-label="Close share panel"><span className="material-symbols-outlined">close</span></button>
             </div>
-            <img src={article.image} alt={`Featured image for ${article.title}`} className="aspect-video w-full object-cover" />
+            <img src={featuredImage} alt={`Featured image for ${article.title}`} className="aspect-video w-full object-cover" />
             <div className="p-5">
               <h2 id="share-article-title" className="tgn-article-serif text-2xl font-semibold leading-tight text-midnight-navy">{article.title}</h2>
               <p className="tgn-article-sans mt-4 break-all border-t border-midnight-navy/10 pt-4 text-xs text-midnight-navy/55">https://www.tgnafrica.com/articles/{article.slug}</p>

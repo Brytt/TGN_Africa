@@ -1,7 +1,7 @@
 import 'server-only'
 import { revalidateTag, unstable_cache } from 'next/cache'
 
-const PUBLIC_CONTENT_TAG = 'public-content-v1'
+const PUBLIC_CONTENT_TAG = 'public-content-v2'
 
 // Only wrap anonymous, public reads. Loaders must throw on database errors so
 // an outage is never stored as a successful empty result in the Data Cache.

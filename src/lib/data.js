@@ -4,7 +4,7 @@ import { after } from 'next/server'
 import { cachePublicContent, invalidatePublicContent } from './public-content-cache'
 import { createClient } from './supabase/server'
 import { createPublicClient } from './supabase/public'
-import { DEFAULT_PUBLICATION_IMAGE } from './publication-image'
+import { getPublicationImage } from './publication-image'
 
 function isSchemaNotReady(error) {
   return error?.code === 'PGRST205' || error?.code === '42P01'
@@ -42,9 +42,7 @@ const SERMON_SELECT = `
 `
 
 export function mapPublication(row) {
-  const image = row.cover_path && row.cover_path !== '/images/publications/featured-study.jpg'
-    ? row.cover_path
-    : DEFAULT_PUBLICATION_IMAGE
+  const image = getPublicationImage(row.cover_path)
   const importedTags = Array.isArray(row.import_metadata?.tags) ? row.import_metadata.tags : []
   const importedCategories = Array.isArray(row.import_metadata?.categories) ? row.import_metadata.categories : []
   return {

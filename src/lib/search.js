@@ -1,7 +1,7 @@
 import 'server-only'
 import { allResourceDocuments } from '../data/resources'
 import { createPublicClient } from './supabase/public'
-import { DEFAULT_PUBLICATION_IMAGE } from './publication-image'
+import { getPublicationImage } from './publication-image'
 
 const cleanQuery = (value) => String(value || '').trim().slice(0, 100)
 
@@ -28,9 +28,7 @@ export async function searchSite(value, { limit = 20, offset = 0 } = {}) {
     excerpt: item.excerpt || item.subtitle || '',
     meta: [item.publication_type, item.topic_title, item.author_name].filter(Boolean).join(' · '),
     href: `/articles/${item.slug}`,
-    image: item.cover_path && item.cover_path !== '/images/publications/featured-study.jpg'
-      ? item.cover_path
-      : DEFAULT_PUBLICATION_IMAGE,
+    image: getPublicationImage(item.cover_path),
     kind: item.publication_type || 'Publication',
   }))
 

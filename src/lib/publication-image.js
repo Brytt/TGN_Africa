@@ -12,5 +12,8 @@ const LEGACY_PUBLICATION_FALLBACKS = new Set([
 
 export function getPublicationImage(image) {
   const path = typeof image === 'string' ? image.trim() : ''
-  return !path || LEGACY_PUBLICATION_FALLBACKS.has(path) ? DEFAULT_PUBLICATION_IMAGE : path
+  const pointsToUnavailableStorage = path.includes('eiltvtbrbtfhegrvlgdb.supabase.co')
+  return !path || pointsToUnavailableStorage || LEGACY_PUBLICATION_FALLBACKS.has(path)
+    ? DEFAULT_PUBLICATION_IMAGE
+    : path
 }

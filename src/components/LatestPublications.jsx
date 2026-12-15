@@ -28,7 +28,7 @@ export default function LatestPublications({ publications = [] }) {
                         <span className="text-[9px] font-medium uppercase tracking-[0.1em] text-black/40">{publication.date} · {publication.readingTime}</span>
                         <h3 className="mt-3 line-clamp-2 text-[15px] font-semibold leading-[1.25] text-black">{publication.title}</h3>
                         {publication.scripture && <div className="mt-2 truncate text-[9px]"><VerseHover reference={publication.scripture} /></div>}
-                        <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-black/55">{publication.excerpt}</p>
+                        <p className="mt-2 line-clamp-3 text-[11px] leading-4 text-black/55">{publication.excerpt}</p>
                         <div className="mt-auto flex shrink-0 items-center gap-2 pt-4">
                           {publication.authorImage ? <img src={publication.authorImage} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="grid h-7 w-7 place-items-center rounded-full bg-black/5 text-[9px] font-semibold text-black">{publication.author.charAt(0)}</span>}
                           <p className="text-[10px] font-medium text-black/65">{publication.author}</p>

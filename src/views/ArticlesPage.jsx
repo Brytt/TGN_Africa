@@ -70,9 +70,9 @@ export default function ArticlesPage({ articles = [], authors = [], topics = [] 
                       <h2 className={`${isLead ? 'mt-5 text-2xl' : 'mt-4 text-xl'} font-semibold leading-tight text-black`}>{article.title}</h2>
                       {article.subtitle && <p className="mt-3 text-sm font-medium text-black/60">{article.subtitle}</p>}
                       {article.scripture && <div className="mt-3 text-[10px]"><VerseHover reference={article.scripture} /></div>}
-                      <p className="mt-4 line-clamp-4 text-xs leading-5 text-black/55">{article.excerpt}</p>
+                      <p className="mt-4 line-clamp-5 text-xs leading-5 text-black/55">{article.excerpt}</p>
                       <div className="mt-auto flex items-center gap-2 pt-6">
-                        {article.authorImage && <img src={article.authorImage} alt="" className="h-7 w-7 rounded-full object-cover" />}
+                        {article.authorImage ? <img src={article.authorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-black/5 text-[9px] font-semibold text-black">{article.author?.charAt(0) || '?'}</span>}
                         <span className="text-[10px] text-black/55">{article.author} · {article.date}</span>
                       </div>
                     </div>
@@ -94,8 +94,11 @@ export default function ArticlesPage({ articles = [], authors = [], topics = [] 
                       <p className="text-[9px] uppercase tracking-wide text-black/40">{article.date} · {article.readingTime}</p>
                       <h2 className="mt-3 line-clamp-2 text-[15px] font-semibold leading-[1.3] text-black">{article.title}</h2>
                       {article.scripture && <div className="mt-2 truncate text-[9px]"><VerseHover reference={article.scripture} /></div>}
-                      <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-black/55">{article.excerpt}</p>
-                      <p className="mt-auto shrink-0 truncate pt-4 text-[10px] font-medium text-black/55">{article.author}</p>
+                      <p className="mt-2 line-clamp-3 text-[11px] leading-4 text-black/55">{article.excerpt}</p>
+                      <div className="mt-auto flex shrink-0 items-center gap-2 overflow-hidden pt-4">
+                        {article.authorImage ? <img src={article.authorImage} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" /> : <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-black/5 text-[9px] font-semibold text-black">{article.author?.charAt(0) || '?'}</span>}
+                        <p className="truncate text-[10px] font-medium text-black/55">{article.author}</p>
+                      </div>
                     </div>
                   </a>
                 })}

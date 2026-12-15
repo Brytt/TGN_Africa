@@ -785,9 +785,40 @@ section[aria-label='Filter published sermons'] input:focus {
 }
 
 .tgn-article-body img {
+  display: block;
   height: auto;
+  margin: 2em auto;
   max-width: 100%;
 }
+
+.tgn-article-body [data-line-spacing="1"],
+.tgn-rich-editor [data-line-spacing="1"] { line-height: 1 !important; }
+.tgn-article-body [data-line-spacing="1.15"],
+.tgn-rich-editor [data-line-spacing="1.15"] { line-height: 1.15 !important; }
+.tgn-article-body [data-line-spacing="1.5"],
+.tgn-rich-editor [data-line-spacing="1.5"] { line-height: 1.5 !important; }
+.tgn-article-body [data-line-spacing="1.75"],
+.tgn-rich-editor [data-line-spacing="1.75"] { line-height: 1.75 !important; }
+.tgn-article-body [data-line-spacing="2"],
+.tgn-rich-editor [data-line-spacing="2"] { line-height: 2 !important; }
+
+.tgn-article-body [data-indent="1"],
+.tgn-rich-editor [data-indent="1"] { margin-left: 2em; }
+.tgn-article-body [data-indent="2"],
+.tgn-rich-editor [data-indent="2"] { margin-left: 4em; }
+.tgn-article-body [data-indent="3"],
+.tgn-rich-editor [data-indent="3"] { margin-left: 6em; }
+.tgn-article-body [data-indent="4"],
+.tgn-rich-editor [data-indent="4"] { margin-left: 8em; }
+
+.tgn-article-body mark[data-highlight="yellow"],
+.tgn-rich-editor mark[data-highlight="yellow"] { background: #fde68a; color: inherit; }
+.tgn-article-body mark[data-highlight="green"],
+.tgn-rich-editor mark[data-highlight="green"] { background: #bbf7d0; color: inherit; }
+.tgn-article-body mark[data-highlight="blue"],
+.tgn-rich-editor mark[data-highlight="blue"] { background: #bfdbfe; color: inherit; }
+.tgn-article-body mark[data-highlight="pink"],
+.tgn-rich-editor mark[data-highlight="pink"] { background: #fbcfe8; color: inherit; }
 
 .tgn-article-body figcaption {
   color: rgb(26 26 26 / 60%);
@@ -856,6 +887,13 @@ section[aria-label='Filter published sermons'] input:focus {
 
 .tgn-rich-editor h3 {
   font-size: 1.35rem;
+}
+
+.tgn-rich-editor img {
+  display: block;
+  height: auto;
+  margin: 1.5em auto;
+  max-width: 100%;
 }
 
 .tgn-rich-editor ul,

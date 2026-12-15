@@ -1,7 +1,7 @@
 import sanitizeHtmlLibrary from 'sanitize-html'
 
 export const ARTICLE_TAGS = [
-  'p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'u', 's',
+  'p', 'br', 'h2', 'h3', 'strong', 'b', 'em', 'i', 'u', 's', 'mark',
   'blockquote', 'ul', 'ol', 'li', 'a', 'figure', 'figcaption', 'img',
   'hr', 'sup', 'sub', 'code', 'pre', 'table', 'thead', 'tbody', 'tfoot',
   'tr', 'th', 'td',
@@ -10,11 +10,23 @@ export const ARTICLE_TAGS = [
 export const ARTICLE_ATTRIBUTES = {
   a: ['href', 'title', 'target', 'rel'],
   img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+  mark: ['data-highlight'],
   th: ['colspan', 'rowspan', 'scope'],
   td: ['colspan', 'rowspan'],
-  p: ['style'],
-  h2: ['style'],
-  h3: ['style'],
+  p: ['style', 'data-line-spacing', 'data-indent'],
+  h2: ['style', 'data-line-spacing', 'data-indent'],
+  h3: ['style', 'data-line-spacing', 'data-indent'],
+}
+
+const ARTICLE_LINE_SPACINGS = new Set(['1', '1.15', '1.5', '1.75', '2'])
+const ARTICLE_HIGHLIGHT_COLORS = new Set(['yellow', 'green', 'blue', 'pink'])
+
+function sanitizeParagraphAttributes(tagName, attribs) {
+  const safeAttributes = { ...attribs }
+  if (!ARTICLE_LINE_SPACINGS.has(safeAttributes['data-line-spacing'])) delete safeAttributes['data-line-spacing']
+  const indent = Number(safeAttributes['data-indent'])
+  if (!Number.isInteger(indent) || indent < 1 || indent > 4) delete safeAttributes['data-indent']
+  return { tagName, attribs: safeAttributes }
 }
 
 const LEGACY_TGN_HOSTS = new Set([
@@ -121,6 +133,15 @@ export function sanitizeArticleHtml(value = '', { plain = false } = {}) {
       h6: 'h3',
       b: 'strong',
       i: 'em',
+      p: sanitizeParagraphAttributes,
+      h2: sanitizeParagraphAttributes,
+      h3: sanitizeParagraphAttributes,
+      mark: (tagName, attribs) => ({
+        tagName,
+        attribs: ARTICLE_HIGHLIGHT_COLORS.has(attribs['data-highlight'])
+          ? { 'data-highlight': attribs['data-highlight'] }
+          : {},
+      }),
       a: (tagName, attribs) => {
         const href = normalizeArticleHref(attribs.href || '')
         const external = /^https?:\/\//i.test(href)

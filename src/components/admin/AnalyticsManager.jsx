@@ -30,6 +30,11 @@ const fromDateValue = (value, endOfDay = false) => {
   return new Date(year, month - 1, day, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0)
 }
 
+function isWithinRange(value, range) {
+  const timestamp = new Date(value).getTime()
+  return Number.isFinite(timestamp) && timestamp >= range.start.getTime() && timestamp <= range.end.getTime()
+}
+
 function AnimatedNumber({ value, decimals = 0, suffix = '' }) {
   const [display, setDisplay] = useState(0)
 
@@ -132,7 +137,7 @@ function DateRangePicker({ from, to, onFromChange, onToChange }) {
   )
 }
 
-export default function AnalyticsManager({ publications = [], editorialTasks = [], authors = [], analyticsEvents = [], sermonAnalyticsEvents = [], subscribers = [], dailyScripture = null }) {
+export default function AnalyticsManager({ publications = [], editorialTasks = [], authors = [], analyticsEvents = [], sermonAnalyticsEvents = [], sermonAnalyticsTotals = { pageViews: 0, listens: 0, watches: 0 }, sermons = [], subscribers = [], dailyScripture = null }) {
   const [period, setPeriod] = useState('This year')
   const [metric, setMetric] = useState('Views')
   const todayValue = toDateValue(new Date())
@@ -152,6 +157,13 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
   const periodLabel = period === 'Custom range'
     ? `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(range.start)} – ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(range.end)}`
     : period
+  const last30Range = useMemo(() => {
+    const end = new Date()
+    const start = new Date(end)
+    start.setHours(0, 0, 0, 0)
+    start.setDate(start.getDate() - 29)
+    return { start, end }
+  }, [])
 
   const report = useMemo(() => {
     const monthCount = Math.max(1, (range.end.getFullYear() - range.start.getFullYear()) * 12 + range.end.getMonth() - range.start.getMonth() + 1)
@@ -183,32 +195,48 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
       const date = new Date(item.publishedAt)
       return date >= range.start && date <= range.end
     })
-    const avgRead = rangePublications.length ? rangePublications.reduce((sum, item) => sum + (item.readingTimeMinutes || 0), 0) / rangePublications.length : 0
     const typeCounts = Object.keys(typeColors).map((type) => ({
       type,
       count: rangePublications.filter((item) => item.type === type).length,
     }))
-    return { visibleMonths, published, drafts, views, engaged, avgRead, typeCounts, rangePublications }
+    return { visibleMonths, published, drafts, views, engaged, typeCounts, rangePublications }
   }, [analyticsEvents, publications, range])
 
-  const chartMax = Math.max(1, ...report.visibleMonths.map((item) => metric === 'Views' ? item.views : item.published))
-  const areaPoints = report.visibleMonths.map((item, index) => {
-    const x = report.visibleMonths.length === 1 ? 500 : (index / (report.visibleMonths.length - 1)) * 1000
-    const y = 210 - (item.views / Math.max(1, ...report.visibleMonths.map((month) => month.views))) * 185
-    return `${x},${y}`
-  }).join(' ')
+  const chartValues = report.visibleMonths.map((item) => metric === 'Views' ? item.views : item.published)
+  const chartSecondaryValues = metric === 'Publications' ? report.visibleMonths.map((item) => item.drafts) : []
+  const chartMax = Math.max(1, ...chartValues, ...chartSecondaryValues)
+  const makeChartPoints = (values) => values.map((value, index) => ({
+    x: values.length === 1 ? 500 : 28 + (index / (values.length - 1)) * 944,
+    y: 204 - (value / chartMax) * 158,
+    value,
+    month: report.visibleMonths[index]?.month || '',
+  }))
+  const chartPoints = makeChartPoints(chartValues)
+  const secondaryChartPoints = makeChartPoints(chartSecondaryValues)
+  const toSmoothPath = (points) => points.reduce((path, point, index) => {
+    if (index === 0) return `M ${point.x},${point.y}`
+    const previous = points[index - 1]
+    const controlOffset = (point.x - previous.x) / 3
+    return `${path} C ${previous.x + controlOffset},${previous.y} ${point.x - controlOffset},${point.y} ${point.x},${point.y}`
+  }, '')
+  const chartPath = toSmoothPath(chartPoints)
+  const secondaryChartPath = toSmoothPath(secondaryChartPoints)
+  const chartAreaPath = chartPoints.length
+    ? `${chartPath} L ${chartPoints[chartPoints.length - 1].x},220 L ${chartPoints[0].x},220 Z`
+    : ''
   const activeSubscribers = subscribers.filter((subscriber) => subscriber.status === 'active')
-  const sermonEventsInRange = sermonAnalyticsEvents.filter((event) => {
-    const date = new Date(event.created_at)
-    return date >= range.start && date <= range.end
-  })
-  const sermonListens = sermonEventsInRange.filter((event) => event.event_type === 'listen').length
-  const sermonWatches = sermonEventsInRange.filter((event) => event.event_type === 'watch').length
-  const sermonViews = sermonEventsInRange.filter((event) => event.event_type === 'page_view').length
-  const newSubscribers = activeSubscribers.filter((subscriber) => {
-    const date = new Date(subscriber.consented_at || subscriber.created_at)
-    return date >= range.start && date <= range.end
-  }).length
+  const totalPublishedPublications = publications.filter((item) => item.status === 'Published').length
+  const totalPublicationViews = publications.reduce((sum, item) => sum + (Number(item.views) || 0), 0)
+  const totalPublishedSermons = sermons.filter((sermon) => sermon.status === 'Published').length
+  const publishedInLast30 = publications.filter((item) => item.status === 'Published' && isWithinRange(item.publishedAt, last30Range)).length
+  const viewsInLast30 = analyticsEvents.filter((event) => event.event_type === 'page_view' && isWithinRange(event.created_at, last30Range)).length
+  const sermonEventsInLast30 = sermonAnalyticsEvents.filter((event) => isWithinRange(event.created_at, last30Range))
+  const sermonsPublishedInLast30 = sermons.filter((sermon) => sermon.status === 'Published' && isWithinRange(sermon.publishedAt || sermon.preachedAt, last30Range)).length
+  const sermonViewsInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'page_view').length
+  const sermonListensInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'listen').length
+  const sermonWatchesInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'watch').length
+  const newSubscribers = activeSubscribers.filter((subscriber) => isWithinRange(subscriber.consented_at || subscriber.created_at, range)).length
+  const newSubscribersInLast30 = subscribers.filter((subscriber) => isWithinRange(subscriber.consented_at || subscriber.created_at, last30Range)).length
   const topPublications = [...report.rangePublications].sort((a, b) => b.views - a.views).slice(0, 6)
   const authorPerformance = Object.values(report.rangePublications.reduce((acc, item) => {
     acc[item.author] ||= { author: item.author, publications: 0, views: 0 }
@@ -227,14 +255,24 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
     const rows = [
       ['TGN Africa Editorial Analytics Report'],
       ['Reporting period', periodLabel],
-      ['Total views', report.views],
-      ['Published', report.published],
-      ['Drafts', report.drafts],
-      ['Engaged readers', report.engaged],
-      ['Sermon page views', sermonViews],
-      ['Sermons listened', sermonListens],
-      ['Sermons watched', sermonWatches],
+      ['Total publication views', totalPublicationViews],
+      ['Total published publications', totalPublishedPublications],
       ['Active subscribers', activeSubscribers.length],
+      ['Published in last 30 days', publishedInLast30],
+      ['Publication views in last 30 days', viewsInLast30],
+      ['New subscribers in last 30 days', newSubscribersInLast30],
+      ['Published sermons', totalPublishedSermons],
+      ['Sermon page views all time', sermonAnalyticsTotals.pageViews],
+      ['Sermon listens all time', sermonAnalyticsTotals.listens],
+      ['Sermon watches all time', sermonAnalyticsTotals.watches],
+      ['Sermons published in last 30 days', sermonsPublishedInLast30],
+      ['Sermon page views in last 30 days', sermonViewsInLast30],
+      ['Sermon listens in last 30 days', sermonListensInLast30],
+      ['Sermon watches in last 30 days', sermonWatchesInLast30],
+      ['Views in reporting period', report.views],
+      ['Published in reporting period', report.published],
+      ['Drafts in reporting period', report.drafts],
+      ['Engaged readers', report.engaged],
       ['New subscribers in period', newSubscribers],
       [],
       ['Top publications'],
@@ -273,7 +311,7 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
             <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-midnight-navy shadow-lg hover:bg-white/90"><span className="material-symbols-outlined text-[18px]">print</span>Print report</button>
           </div>
           </div>
-          <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6"><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={report.views} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Total views</span></div><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={report.published} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Published</span></div><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={activeSubscribers.length} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Subscribers</span></div></div>
+          <div className="mt-8 grid grid-cols-3 gap-3 border-t border-white/10 pt-6"><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={totalPublicationViews} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Total views</span></div><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={totalPublishedPublications} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Total published</span></div><div><strong className="block text-2xl font-semibold"><AnimatedNumber value={activeSubscribers.length} /></strong><span className="mt-1 block text-[9px] uppercase tracking-[0.13em] text-white/40">Active subscribers</span></div></div>
         </div>
 
         <header className="admin-print-header mb-6 hidden border-b-2 border-midnight-navy pb-5">
@@ -301,14 +339,14 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
 
         <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Performance summary">
           {[
-            { label: 'Total views', value: report.views, icon: 'visibility' },
-            { label: 'Published', value: report.published, icon: 'task_alt' },
-            { label: 'Completed reads', value: report.engaged, icon: 'group' },
-            { label: 'Active subscribers', value: activeSubscribers.length, icon: 'mark_email_read', detail: `${newSubscribers.toLocaleString()} joined in period` },
-            { label: 'Average read time', value: report.avgRead, decimals: 1, suffix: ' min', icon: 'schedule' },
+            { label: 'Published in last 30 days', value: publishedInLast30, icon: 'task_alt' },
+            { label: 'Views in last 30 days', value: viewsInLast30, icon: 'visibility' },
+            { label: 'New subscribers in last 30 days', value: newSubscribersInLast30, icon: 'person_add' },
+            { label: 'Sermons published in last 30 days', value: sermonsPublishedInLast30, icon: 'podcasts' },
+            { label: 'Sermon views in last 30 days', value: sermonViewsInLast30, icon: 'headphones' },
           ].map((item, index) => (
             <article key={item.label} className="admin-stat-card rounded-3xl border border-slate-100 bg-white p-5 shadow-sm" style={{ '--card-delay': `${index * 65}ms` }}>
-              <div className="flex items-start justify-between"><span className="admin-stat-icon grid h-10 w-10 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[21px]">{item.icon}</span></span><span className="max-w-[150px] text-right text-[10px] font-medium text-slate-400">{item.detail || periodLabel}</span></div>
+              <div className="flex items-start justify-between"><span className="admin-stat-icon grid h-10 w-10 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[21px]">{item.icon}</span></span><span className="max-w-[150px] text-right text-[10px] font-medium text-slate-400">Last 30 days</span></div>
               <strong className="mt-5 block text-3xl font-semibold tracking-tight text-slate-900"><AnimatedNumber value={item.value} decimals={item.decimals} suffix={item.suffix} /></strong>
               <p className="mt-1 text-xs text-slate-500">{item.label}</p>
             </article>
@@ -316,12 +354,12 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
         </section>
 
         <section className="admin-stat-card mb-6 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6" aria-label="Sermon engagement">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-midnight-navy/45">Sermon engagement</p><h3 className="mt-1 font-semibold text-slate-900">Listening and viewing activity</h3></div><span className="text-[10px] font-medium text-slate-400">{periodLabel}</span></div>
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-midnight-navy/45">Sermon engagement</p><h3 className="mt-1 font-semibold text-slate-900">Listening and viewing activity</h3></div><div className="flex items-center gap-4 sm:text-right"><span className="text-[10px] font-medium text-slate-400">All-time totals · 30-day activity below</span><span className="border-l border-slate-200 pl-4"><strong className="block text-lg font-semibold text-slate-900"><AnimatedNumber value={totalPublishedSermons} /></strong><span className="block text-[9px] uppercase tracking-wide text-slate-400">Total sermons</span></span></div></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">{[
-            { label: 'Sermon page views', value: sermonViews, icon: 'podcasts' },
-            { label: 'Sermons listened', value: sermonListens, icon: 'headphones' },
-            { label: 'Sermons watched', value: sermonWatches, icon: 'smart_display' },
-          ].map((item) => <div key={item.label} className="flex items-center gap-4 border-slate-100 py-2 sm:border-r sm:last:border-0"><span className="admin-stat-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[20px]">{item.icon}</span></span><span><strong className="block text-2xl font-semibold tracking-tight text-slate-900"><AnimatedNumber value={item.value} /></strong><span className="mt-0.5 block text-xs text-slate-500">{item.label}</span></span></div>)}</div>
+            { label: 'Sermon page views', value: sermonAnalyticsTotals.pageViews, detail: `${sermonViewsInLast30.toLocaleString()} in last 30 days`, icon: 'visibility' },
+            { label: 'Sermon listens', value: sermonAnalyticsTotals.listens, detail: `${sermonListensInLast30.toLocaleString()} in last 30 days`, icon: 'headphones' },
+            { label: 'Sermon watches', value: sermonAnalyticsTotals.watches, detail: `${sermonWatchesInLast30.toLocaleString()} in last 30 days`, icon: 'smart_display' },
+          ].map((item) => <div key={item.label} className="flex items-center gap-4 border-slate-100 py-2 sm:border-r sm:last:border-0"><span className="admin-stat-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[20px]">{item.icon}</span></span><span className="min-w-0"><strong className="block text-2xl font-semibold tracking-tight text-slate-900"><AnimatedNumber value={item.value} /></strong><span className="mt-0.5 block text-xs text-slate-500">{item.label}</span><span className="mt-1 block text-[10px] text-slate-400">{item.detail}</span></span></div>)}</div>
         </section>
 
         <section className="mb-6 grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(280px,0.8fr)]">
@@ -331,34 +369,30 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
               <div className="admin-report-control"><AdminSelect label="Chart metric" value={metric} onChange={setMetric} options={['Views', 'Publications']} /></div>
             </div>
             <div className="overflow-x-auto">
-              {metric === 'Views' ? (
-                <div className="min-w-[620px]">
-                  <svg viewBox="0 0 1000 230" className="h-56 w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label="Monthly page views area chart">
-                    <defs><linearGradient id="adminArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0D2240" stopOpacity="0.22" /><stop offset="100%" stopColor="#0D2240" stopOpacity="0" /></linearGradient></defs>
-                    {[25, 85, 145, 205].map((y) => <line key={y} x1="0" y1={y} x2="1000" y2={y} stroke="#e8edf3" strokeWidth="1" />)}
-                    <polygon className="admin-chart-area" points={`0,220 ${areaPoints} 1000,220`} fill="url(#adminArea)" />
-                    <polyline className="admin-chart-line" points={areaPoints} fill="none" stroke="#0D2240" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                    {report.visibleMonths.map((item, index) => {
-                      const [x, y] = areaPoints.split(' ')[index].split(',')
-                      return <circle key={item.key} cx={x} cy={y} r="6" fill="white" stroke="#0D2240" strokeWidth="4"><title>{item.month}: {item.views.toLocaleString()} views</title></circle>
-                    })}
-                  </svg>
-                  <div className="flex justify-between gap-3">{report.visibleMonths.map((item) => <span key={item.key} className="min-w-10 text-center text-[10px] text-slate-400">{item.month}</span>)}</div>
+              <div className="min-w-[620px]">
+                <div className="mb-2 flex items-center gap-4 text-[10px] text-slate-400" aria-label="Chart legend">
+                  <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-midnight-navy" />{metric === 'Views' ? 'Page views' : 'Published'}</span>
+                  {metric === 'Publications' && <span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-heritage-gold" />Drafts</span>}
                 </div>
-              ) : (
-                <div className="flex h-64 min-w-[620px] items-end gap-3 border-b border-slate-200 px-2 pt-5">
-                  {report.visibleMonths.map((item, index) => (
-                    <div key={item.key} className="group flex h-full min-w-12 flex-1 flex-col items-center justify-end">
-                      <span className="mb-2 text-[10px] font-semibold text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{item.published} published · {item.drafts} drafts</span>
-                      <div className="flex h-[88%] w-full items-end justify-center gap-1.5">
-                        <div className="admin-chart-bar w-full max-w-5 rounded-t-lg bg-midnight-navy" style={{ height: `${Math.max(8, (item.published / chartMax) * 100)}%`, animationDelay: `${index * 55}ms` }} />
-                        <div className="admin-chart-bar w-full max-w-5 rounded-t-lg bg-midnight-navy/20" style={{ height: `${Math.max(5, (item.drafts / chartMax) * 100)}%`, animationDelay: `${index * 55 + 80}ms` }} />
-                      </div>
-                      <span className="mt-3 whitespace-nowrap text-[10px] text-slate-400">{item.month}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+                <svg key={`${metric}-${period}-${range.start.getTime()}-${range.end.getTime()}`} viewBox="0 0 1000 230" className="h-56 w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label={`${metric === 'Views' ? 'Monthly page views' : 'Monthly publications'} line chart`}>
+                  <defs><linearGradient id="adminArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0D2240" stopOpacity="0.2" /><stop offset="100%" stopColor="#0D2240" stopOpacity="0.015" /></linearGradient></defs>
+                  {[46, 99, 152, 205].map((y, index) => {
+                    const value = Math.round(chartMax * (1 - index / 3))
+                    return <g key={y}><line x1="28" y1={y} x2="990" y2={y} stroke="#e8edf3" strokeWidth="1" /><text x="0" y={y - 5} fill="#94a3b8" fontSize="14">{value.toLocaleString()}</text></g>
+                  })}
+                  {chartAreaPath && <path className="admin-chart-area" d={chartAreaPath} fill="url(#adminArea)" />}
+                  {secondaryChartPath && <path className="admin-chart-secondary" pathLength="1" d={secondaryChartPath} fill="none" stroke="#C5A059" strokeWidth="3" strokeDasharray="7 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+                  {chartPath && <path className="admin-chart-line" pathLength="1" d={chartPath} fill="none" stroke="#0D2240" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
+                  {chartPoints.map((point, index) => <g key={`primary-${report.visibleMonths[index]?.key}`} className="admin-chart-point" style={{ animationDelay: `${index * 55}ms` }}>
+                    <circle cx={point.x} cy={point.y} r="5" fill="white" stroke="#0D2240" strokeWidth="3"><title>{point.month}: {point.value.toLocaleString()} {metric === 'Views' ? 'views' : 'published'}</title></circle>
+                  </g>)}
+                  {secondaryChartPoints.map((point, index) => <g key={`draft-${report.visibleMonths[index]?.key}`} className="admin-chart-point" style={{ animationDelay: `${index * 55 + 80}ms` }}>
+                    <circle cx={point.x} cy={point.y} r="4" fill="white" stroke="#C5A059" strokeWidth="3"><title>{point.month}: {point.value.toLocaleString()} drafts</title></circle>
+                  </g>)}
+                  {chartPoints.length > 0 && <circle className="admin-chart-pulse" cx={chartPoints[chartPoints.length - 1].x} cy={chartPoints[chartPoints.length - 1].y} r="11" fill="none" stroke="#0D2240" strokeWidth="2" />}
+                </svg>
+                <div className="flex justify-between gap-3">{report.visibleMonths.map((item) => <span key={item.key} className="min-w-10 text-center text-[10px] text-slate-400">{item.month}</span>)}</div>
+              </div>
             </div>
           </article>
 

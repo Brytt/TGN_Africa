@@ -352,9 +352,18 @@ export async function getEditorialTasks() {
   }))
 }
 
+function getAnalyticsDataStart() {
+  const now = new Date()
+  const startOfYear = new Date(now.getFullYear(), 0, 1)
+  const recentStart = new Date(now)
+  recentStart.setHours(0, 0, 0, 0)
+  recentStart.setDate(recentStart.getDate() - 29)
+  return new Date(Math.min(startOfYear.getTime(), recentStart.getTime())).toISOString()
+}
+
 export async function getAnalyticsEvents() {
   const supabase = await createClient()
-  const start = new Date(new Date().getFullYear(), 0, 1).toISOString()
+  const start = getAnalyticsDataStart()
   const rows = []
   const pageSize = 1000
   for (let from = 0; ; from += pageSize) {
@@ -368,7 +377,7 @@ export async function getAnalyticsEvents() {
 
 export async function getSermonAnalyticsEvents() {
   const supabase = await createClient()
-  const start = new Date(new Date().getFullYear(), 0, 1).toISOString()
+  const start = getAnalyticsDataStart()
   const rows = []
   const pageSize = 1000
   for (let from = 0; ; from += pageSize) {
@@ -378,6 +387,24 @@ export async function getSermonAnalyticsEvents() {
     if (!data || data.length < pageSize) break
   }
   return rows
+}
+
+export async function getSermonAnalyticsTotals() {
+  const supabase = await createClient()
+  const eventTypes = [
+    ['pageViews', 'page_view'],
+    ['listens', 'listen'],
+    ['watches', 'watch'],
+  ]
+  const results = await Promise.all(eventTypes.map(([, eventType]) => (
+    supabase
+      .from('sermon_analytics_events')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_type', eventType)
+  )))
+  const failed = results.find((result) => result.error)
+  if (failed) return schemaFallback(failed.error, { pageViews: 0, listens: 0, watches: 0 })
+  return Object.fromEntries(eventTypes.map(([key], index) => [key, results[index].count || 0]))
 }
 
 export async function getAdminActivity(limit = 250) {

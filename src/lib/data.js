@@ -357,7 +357,7 @@ function getAnalyticsDataStart() {
   const startOfYear = new Date(now.getFullYear(), 0, 1)
   const recentStart = new Date(now)
   recentStart.setHours(0, 0, 0, 0)
-  recentStart.setDate(recentStart.getDate() - 29)
+  recentStart.setDate(recentStart.getDate() - 30)
   return new Date(Math.min(startOfYear.getTime(), recentStart.getTime())).toISOString()
 }
 

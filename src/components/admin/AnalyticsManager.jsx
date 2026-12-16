@@ -140,6 +140,7 @@ function DateRangePicker({ from, to, onFromChange, onToChange }) {
 export default function AnalyticsManager({ publications = [], editorialTasks = [], authors = [], analyticsEvents = [], sermonAnalyticsEvents = [], sermonAnalyticsTotals = { pageViews: 0, listens: 0, watches: 0 }, sermons = [], subscribers = [], dailyScripture = null }) {
   const [period, setPeriod] = useState('This year')
   const [metric, setMetric] = useState('Views')
+  const [rangeEventCounts, setRangeEventCounts] = useState(null)
   const todayValue = toDateValue(new Date())
   const [customFrom, setCustomFrom] = useState(`${new Date().getFullYear()}-01-01`)
   const [customTo, setCustomTo] = useState(todayValue)
@@ -157,13 +158,25 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
   const periodLabel = period === 'Custom range'
     ? `${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(range.start)} – ${new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' }).format(range.end)}`
     : period
-  const last30Range = useMemo(() => {
-    const end = new Date()
-    const start = new Date(end)
-    start.setHours(0, 0, 0, 0)
-    start.setDate(start.getDate() - 29)
-    return { start, end }
-  }, [])
+  const rangeStart = range.start.toISOString()
+  const rangeEnd = range.end.toISOString()
+  const rangeKey = `${rangeStart}_${rangeEnd}`
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const params = new URLSearchParams({ from: rangeStart, to: rangeEnd })
+    fetch(`/api/admin/analytics?${params}`, { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(result.error || 'Unable to load date range counts.')
+        setRangeEventCounts({ key: rangeKey, data: result })
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+        setRangeEventCounts((current) => current?.key === rangeKey ? null : current)
+      })
+    return () => controller.abort()
+  }, [rangeEnd, rangeKey, rangeStart])
 
   const report = useMemo(() => {
     const monthCount = Math.max(1, (range.end.getFullYear() - range.start.getFullYear()) * 12 + range.end.getMonth() - range.start.getMonth() + 1)
@@ -228,15 +241,16 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
   const totalPublishedPublications = publications.filter((item) => item.status === 'Published').length
   const totalPublicationViews = publications.reduce((sum, item) => sum + (Number(item.views) || 0), 0)
   const totalPublishedSermons = sermons.filter((sermon) => sermon.status === 'Published').length
-  const publishedInLast30 = publications.filter((item) => item.status === 'Published' && isWithinRange(item.publishedAt, last30Range)).length
-  const viewsInLast30 = analyticsEvents.filter((event) => event.event_type === 'page_view' && isWithinRange(event.created_at, last30Range)).length
-  const sermonEventsInLast30 = sermonAnalyticsEvents.filter((event) => isWithinRange(event.created_at, last30Range))
-  const sermonsPublishedInLast30 = sermons.filter((sermon) => sermon.status === 'Published' && isWithinRange(sermon.publishedAt || sermon.preachedAt, last30Range)).length
-  const sermonViewsInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'page_view').length
-  const sermonListensInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'listen').length
-  const sermonWatchesInLast30 = sermonEventsInLast30.filter((event) => event.event_type === 'watch').length
-  const newSubscribers = activeSubscribers.filter((subscriber) => isWithinRange(subscriber.consented_at || subscriber.created_at, range)).length
-  const newSubscribersInLast30 = subscribers.filter((subscriber) => isWithinRange(subscriber.consented_at || subscriber.created_at, last30Range)).length
+  const publishedInRange = publications.filter((item) => item.status === 'Published' && isWithinRange(item.publishedAt, range)).length
+  const selectedEventCounts = rangeEventCounts?.key === rangeKey ? rangeEventCounts.data : null
+  const localViewsInRange = analyticsEvents.filter((event) => event.event_type === 'page_view' && isWithinRange(event.created_at, range)).length
+  const viewsInRange = selectedEventCounts?.publicationViews ?? localViewsInRange
+  const sermonEventsInRange = sermonAnalyticsEvents.filter((event) => isWithinRange(event.created_at, range))
+  const sermonsPublishedInRange = sermons.filter((sermon) => sermon.status === 'Published' && isWithinRange(sermon.publishedAt || sermon.preachedAt, range)).length
+  const sermonViewsInRange = selectedEventCounts?.sermonViews ?? sermonEventsInRange.filter((event) => event.event_type === 'page_view').length
+  const sermonListensInRange = selectedEventCounts?.sermonListens ?? sermonEventsInRange.filter((event) => event.event_type === 'listen').length
+  const sermonWatchesInRange = selectedEventCounts?.sermonWatches ?? sermonEventsInRange.filter((event) => event.event_type === 'watch').length
+  const newSubscribersInRange = subscribers.filter((subscriber) => isWithinRange(subscriber.consented_at || subscriber.created_at, range)).length
   const topPublications = [...report.rangePublications].sort((a, b) => b.views - a.views).slice(0, 6)
   const authorPerformance = Object.values(report.rangePublications.reduce((acc, item) => {
     acc[item.author] ||= { author: item.author, publications: 0, views: 0 }
@@ -258,22 +272,21 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
       ['Total publication views', totalPublicationViews],
       ['Total published publications', totalPublishedPublications],
       ['Active subscribers', activeSubscribers.length],
-      ['Published in last 30 days', publishedInLast30],
-      ['Publication views in last 30 days', viewsInLast30],
-      ['New subscribers in last 30 days', newSubscribersInLast30],
+      ['Published in selected period', publishedInRange],
+      ['Publication views in selected period', viewsInRange],
+      ['New subscribers in selected period', newSubscribersInRange],
       ['Published sermons', totalPublishedSermons],
       ['Sermon page views all time', sermonAnalyticsTotals.pageViews],
       ['Sermon listens all time', sermonAnalyticsTotals.listens],
       ['Sermon watches all time', sermonAnalyticsTotals.watches],
-      ['Sermons published in last 30 days', sermonsPublishedInLast30],
-      ['Sermon page views in last 30 days', sermonViewsInLast30],
-      ['Sermon listens in last 30 days', sermonListensInLast30],
-      ['Sermon watches in last 30 days', sermonWatchesInLast30],
+      ['Sermons published in selected period', sermonsPublishedInRange],
+      ['Sermon page views in selected period', sermonViewsInRange],
+      ['Sermon listens in selected period', sermonListensInRange],
+      ['Sermon watches in selected period', sermonWatchesInRange],
       ['Views in reporting period', report.views],
       ['Published in reporting period', report.published],
       ['Drafts in reporting period', report.drafts],
       ['Engaged readers', report.engaged],
-      ['New subscribers in period', newSubscribers],
       [],
       ['Top publications'],
       ['Title', 'Type', 'Author', 'Status', 'Views'],
@@ -339,14 +352,14 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
 
         <section className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5" aria-label="Performance summary">
           {[
-            { label: 'Published in last 30 days', value: publishedInLast30, icon: 'task_alt' },
-            { label: 'Views in last 30 days', value: viewsInLast30, icon: 'visibility' },
-            { label: 'New subscribers in last 30 days', value: newSubscribersInLast30, icon: 'person_add' },
-            { label: 'Sermons published in last 30 days', value: sermonsPublishedInLast30, icon: 'podcasts' },
-            { label: 'Sermon views in last 30 days', value: sermonViewsInLast30, icon: 'headphones' },
+            { label: 'Published', value: publishedInRange, icon: 'task_alt' },
+            { label: 'Views', value: viewsInRange, icon: 'visibility' },
+            { label: 'New subscribers', value: newSubscribersInRange, icon: 'person_add' },
+            { label: 'Sermons published', value: sermonsPublishedInRange, icon: 'podcasts' },
+            { label: 'Sermon views', value: sermonViewsInRange, icon: 'headphones' },
           ].map((item, index) => (
             <article key={item.label} className="admin-stat-card rounded-3xl border border-slate-100 bg-white p-5 shadow-sm" style={{ '--card-delay': `${index * 65}ms` }}>
-              <div className="flex items-start justify-between"><span className="admin-stat-icon grid h-10 w-10 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[21px]">{item.icon}</span></span><span className="max-w-[150px] text-right text-[10px] font-medium text-slate-400">Last 30 days</span></div>
+              <div className="flex items-start justify-between"><span className="admin-stat-icon grid h-10 w-10 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[21px]">{item.icon}</span></span><span className="max-w-[150px] text-right text-[10px] font-medium text-slate-400">{periodLabel}</span></div>
               <strong className="mt-5 block text-3xl font-semibold tracking-tight text-slate-900"><AnimatedNumber value={item.value} decimals={item.decimals} suffix={item.suffix} /></strong>
               <p className="mt-1 text-xs text-slate-500">{item.label}</p>
             </article>
@@ -354,11 +367,11 @@ export default function AnalyticsManager({ publications = [], editorialTasks = [
         </section>
 
         <section className="admin-stat-card mb-6 rounded-3xl border border-slate-100 bg-white p-5 shadow-sm md:p-6" aria-label="Sermon engagement">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-midnight-navy/45">Sermon engagement</p><h3 className="mt-1 font-semibold text-slate-900">Listening and viewing activity</h3></div><div className="flex items-center gap-4 sm:text-right"><span className="text-[10px] font-medium text-slate-400">All-time totals · 30-day activity below</span><span className="border-l border-slate-200 pl-4"><strong className="block text-lg font-semibold text-slate-900"><AnimatedNumber value={totalPublishedSermons} /></strong><span className="block text-[9px] uppercase tracking-wide text-slate-400">Total published sermons</span></span></div></div>
+          <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-5 sm:flex-row sm:items-center"><div><p className="text-[10px] font-bold uppercase tracking-[0.13em] text-midnight-navy/45">Sermon engagement</p><h3 className="mt-1 font-semibold text-slate-900">Listening and viewing activity</h3></div><div className="flex items-center gap-4 sm:text-right"><span className="text-[10px] font-medium text-slate-400">All-time totals · selected range below</span><span className="border-l border-slate-200 pl-4"><strong className="block text-lg font-semibold text-slate-900"><AnimatedNumber value={totalPublishedSermons} /></strong><span className="block text-[9px] uppercase tracking-wide text-slate-400">Total published sermons</span></span></div></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">{[
-            { label: 'Sermon page views', value: sermonAnalyticsTotals.pageViews, detail: `${sermonViewsInLast30.toLocaleString()} in last 30 days`, icon: 'visibility' },
-            { label: 'Sermon listens', value: sermonAnalyticsTotals.listens, detail: `${sermonListensInLast30.toLocaleString()} in last 30 days`, icon: 'headphones' },
-            { label: 'Sermon watches', value: sermonAnalyticsTotals.watches, detail: `${sermonWatchesInLast30.toLocaleString()} in last 30 days`, icon: 'smart_display' },
+            { label: 'Sermon page views', value: sermonAnalyticsTotals.pageViews, detail: `${sermonViewsInRange.toLocaleString()} in range`, icon: 'visibility' },
+            { label: 'Sermon listens', value: sermonAnalyticsTotals.listens, detail: `${sermonListensInRange.toLocaleString()} in range`, icon: 'headphones' },
+            { label: 'Sermon watches', value: sermonAnalyticsTotals.watches, detail: `${sermonWatchesInRange.toLocaleString()} in range`, icon: 'smart_display' },
           ].map((item) => <div key={item.label} className="flex items-center gap-4 border-slate-100 py-2 sm:border-r sm:last:border-0"><span className="admin-stat-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-midnight-navy/5 text-midnight-navy"><span className="material-symbols-outlined text-[20px]">{item.icon}</span></span><span className="min-w-0"><strong className="block text-2xl font-semibold tracking-tight text-slate-900"><AnimatedNumber value={item.value} /></strong><span className="mt-0.5 block text-xs text-slate-500">{item.label}</span><span className="mt-1 block text-[10px] text-slate-400">{item.detail}</span></span></div>)}</div>
         </section>
 

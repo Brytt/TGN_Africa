@@ -9,3 +9,10 @@ dist
 .vercel
 supabase/.temp
 .env*
+
+# Keep future database dumps and temporary recovery exports out of the app repo.
+/backups/
+/database-backups/
+/recovery-tgn/
+/recovery-tgn-restore/
+/TGN-Africa-live-site-recovery-*.zip

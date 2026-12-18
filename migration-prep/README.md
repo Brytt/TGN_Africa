@@ -1,10 +1,12 @@
 # TGN Africa database migration readiness
 
-Prepared from the local restore bundle and the WordPress export dated 25 July 2026. The core records have been pushed to the confirmed new Supabase project. Media binaries and subscribers have not been imported. All 12 Auth accounts currently in the new project have the same temporary password and must change it at next login.
+Prepared from the database restore bundle and the WordPress export dated 25 July 2026. The core records have been pushed to the confirmed new Supabase project. Media binaries and subscribers have not been imported. All 12 Auth accounts currently in the new project have the same temporary password and must change it at next login.
+
+The single retained restore archive is `../TGN-Africa-database-restore-bundle.zip`. For a separate rebuild, extract it to a private temporary directory first; it contains contributor contact fields. For example: `unzip -q ../TGN-Africa-database-restore-bundle.zip -d /private/tmp/tgn-restore`.
 
 ## Ready to restore
 
-- **11 authors, 917 topics, 271 publications, and 7 sermons** are in `../recovery-tgn-restore/data/` and `../recovery-tgn-restore/restore.sql`.
+- **11 authors, 917 topics, 271 publications, and 7 sermons** are in the archive's `recovery-tgn-restore/data/` directory and `recovery-tgn-restore/restore.sql` after extraction.
 - Topic breakdown: **17 main, 71 subtopics, 829 subsections**.
 - All 271 publication bodies and contributor/topic relations are present in the restore data.
 - The restore SQL was checked against local PostgreSQL before import. The hosted target now has **22 migrations and 1,206 core records**: 11 authors, 917 topics, 271 publications, and 7 sermons. All 271 publication bodies are present.
@@ -78,6 +80,6 @@ Prepared from the local restore bundle and the WordPress export dated 25 July 20
 
 ## Source files
 
-- Core data and SQL: `../recovery-tgn-restore/`
+- Core data and SQL: `../TGN-Africa-database-restore-bundle.zip` (extract to a private temporary directory before use)
 - WordPress XML used for thumbnail mapping: `~/Downloads/tgn.WordPress.2026-07-25-3.xml`
 - This folder contains working manifests only; there are no subscriber records or recovered sermon binaries here.
